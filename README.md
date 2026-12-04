@@ -14,7 +14,7 @@ Detecting faulty industrial pumps from audio using novelty detection: train a mo
 ## Exploration notes
 Mel spectrograms of one normal and one anomalous clip from each of three sections (about 10 seconds each).
 
-![Section 00](normal_vs_anomaly.png)
+![Section 00](normal_vs_anomaly.PNG)
 ![Section 01](section01_comparison.png)
 ![Section 02](section02_comparison.png)
 
