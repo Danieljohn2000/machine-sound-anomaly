@@ -3,13 +3,15 @@
 Detecting faulty industrial pumps from audio using novelty detection: train a model on normal sounds only, then flag anything that sounds different.
 
 ## Dataset
-[MIMII DUE](https://zenodo.org/record/4740355) pump recordings (Tanabe et al., 2021), with `train`, `source_test` and `target_test` splits. Test clips are labeled normal or anomalous in the file name.
+[MIMII DUE](https://zenodo.org/record/4740355) pump recordings (Tanabe et al., 2021), with `train`, `source_test` and `target_test` splits. Test clips are labeled normal or anomalous in the file name. All results below use `source_test`, with one model per machine section, trained on that section's normal clips only.
 
 ## Progress
 - [x] Explore normal vs anomalous sounds with mel spectrograms
-- [ ] Baseline models (Isolation Forest, One-Class SVM)
-- [ ] Autoencoder
-- [ ] Evaluate with AUC on `source_test`, then test on `target_test` (different conditions)
+- [x] Baseline models (Isolation Forest, One-Class SVM)
+- [x] Autoencoder on short spectrogram windows
+- [ ] Repeat the autoencoder with several random seeds and report the average
+- [ ] Test on `target_test` (different conditions)
+- [ ] Try a convolutional autoencoder
 
 ## Exploration notes
 Mel spectrograms of one normal and one anomalous clip from each of three sections (about 10 seconds each).
@@ -26,14 +28,45 @@ Mel spectrograms of one normal and one anomalous clip from each of three section
 **Takeaways**
 - The anomalous signature differs from section to section, so there is no single feature to look for.
 - Short high-frequency blips also appear in a normal clip (section 02), so they are not a reliable indicator on their own.
-- Some differences are obvious by eye, others are subtle. This is why a learned model of "normal" is a better fit than hand-picked rules.
+- Some differences are obvious by eye, others are subtle, which is why a learned model of "normal" is a better fit than hand-picked rules.
 - These are single clips per section, so they are illustrations, not evidence of general patterns.
 
+## Baseline results (source_test, AUC)
+Clip-level features: mean and standard deviation of 64 mel bands per clip. One model per section, trained on normal clips only.
+
+| Section | Isolation Forest | One-Class SVM |
+|---|---|---|
+| 00 | 0.649 | 0.662 |
+| 01 | 0.586 | 0.645 |
+| 02 | 0.520 | 0.537 |
+
+AUC of 0.5 is random guessing. The baselines are only modestly better than chance, and section 02 is close to random. Averaging over a whole clip discards timing information, which the spectrograms suggest matters (for example, the anomalous clip in section 02 changes partway through).
+
+## Autoencoder results (source_test, AUC)
+Small fully connected autoencoder on windows of 5 spectrogram frames, trained on normal clips only (one model per section). Clip score = mean reconstruction error.
+
+| Section | Best baseline | Autoencoder |
+|---|---|---|
+| 00 | 0.662 | 0.654 |
+| 01 | 0.645 | 0.824 |
+| 02 | 0.537 | 0.597 |
+
+Using short time windows helped most in section 01, helped a little in section 02, and made no clear difference in section 00. These numbers come from a single run, so small differences are within noise.
+
+## Limitations
+- Single training run per section, with no confidence intervals yet.
+- Only `source_test` has been evaluated. `target_test` (different operating conditions) is still to do.
+- Section 02 remains close to chance with every method so far.
+
 ## Next steps
-1. Convert each clip to a feature vector (for example, averaged log-mel values).
-2. Train Isolation Forest and One-Class SVM on the `train` split only, then score the test clips.
-3. Train a small autoencoder and use reconstruction error as the anomaly score.
-4. Compare methods with AUC, and check how they hold up on `target_test`.
+1. Repeat the autoencoder with several random seeds and report the average and spread.
+2. Evaluate on `target_test` to see how the models hold up when conditions change.
+3. Try a convolutional autoencoder and compare.
+
+## Notebooks
+- `01_explore_spectrograms.ipynb`: spectrogram exploration
+- `02_baseline_models.ipynb`: Isolation Forest and One-Class SVM baselines
+- `03_autoencoder.ipynb`: autoencoder on spectrogram windows
 
 ## Setup
-Developed in Google Colab with `librosa`, `numpy`, `matplotlib` and `scikit-learn`.
+Developed in Google Colab with `librosa`, `numpy`, `matplotlib`, `scikit-learn` and `torch`.
