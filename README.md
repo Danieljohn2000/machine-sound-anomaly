@@ -9,7 +9,7 @@ Detecting faulty industrial pumps from audio using novelty detection: train a mo
 - [x] Explore normal vs anomalous sounds with mel spectrograms
 - [x] Baseline models (Isolation Forest, One-Class SVM)
 - [x] Autoencoder on short spectrogram windows
-- [ ] Repeat the autoencoder with several random seeds and report the average
+- [x] Repeat the autoencoder with several random seeds and report the average
 - [ ] Test on `target_test` (different conditions)
 - [ ] Try a convolutional autoencoder
 
@@ -43,25 +43,25 @@ Clip-level features: mean and standard deviation of 64 mel bands per clip. One m
 AUC of 0.5 is random guessing. The baselines are only modestly better than chance, and section 02 is close to random. Averaging over a whole clip discards timing information, which the spectrograms suggest matters (for example, the anomalous clip in section 02 changes partway through).
 
 ## Autoencoder results (source_test, AUC)
-Small fully connected autoencoder on windows of 5 spectrogram frames, trained on normal clips only (one model per section). Clip score = mean reconstruction error.
+Small fully connected autoencoder on windows of 5 spectrogram frames, trained on normal clips only (one model per section). Clip score = mean reconstruction error. Mean and standard deviation over 5 random seeds.
 
 | Section | Best baseline | Autoencoder |
 |---|---|---|
-| 00 | 0.662 | 0.654 |
-| 01 | 0.645 | 0.824 |
-| 02 | 0.537 | 0.597 |
+| 00 | 0.662 | 0.656 ± 0.002 |
+| 01 | 0.645 | 0.810 ± 0.010 |
+| 02 | 0.537 | 0.598 ± 0.005 |
 
-Using short time windows helped most in section 01, helped a little in section 02, and made no clear difference in section 00. These numbers come from a single run, so small differences are within noise.
+Using short time windows clearly helped in section 01, helped a little in section 02, and made no difference in section 00. The seed-to-seed spread is small, but each section has only about 200 test clips, so real uncertainty is larger than the standard deviations suggest.
+
 
 ## Limitations
-- Single training run per section, with no confidence intervals yet.
+- Seed variation measured (5 runs), but no confidence intervals from the small test set
 - Only `source_test` has been evaluated. `target_test` (different operating conditions) is still to do.
 - Section 02 remains close to chance with every method so far.
 
 ## Next steps
-1. Repeat the autoencoder with several random seeds and report the average and spread.
-2. Evaluate on `target_test` to see how the models hold up when conditions change.
-3. Try a convolutional autoencoder and compare.
+1. Evaluate on `target_test` to see how the models hold up when conditions change.
+2. Try a convolutional autoencoder and compare.
 
 ## Notebooks
 - `01_explore_spectrograms.ipynb`: spectrogram exploration
