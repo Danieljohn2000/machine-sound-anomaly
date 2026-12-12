@@ -1,0 +1,451 @@
+{
+  "nbformat": 4,
+  "nbformat_minor": 0,
+  "metadata": {
+    "colab": {
+      "provenance": [],
+      "authorship_tag": "ABX9TyOhBQeIffWj/Fb0sViFzVTh",
+      "include_colab_link": true
+    },
+    "kernelspec": {
+      "name": "python3",
+      "display_name": "Python 3"
+    },
+    "language_info": {
+      "name": "python"
+    }
+  },
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {
+        "id": "view-in-github",
+        "colab_type": "text"
+      },
+      "source": [
+        "<a href=\"https://colab.research.google.com/github/Danieljohn2000/machine-sound-anomaly/blob/main/03_autoencoder.ipynb%20\" target=\"_parent\"><img src=\"https://colab.research.google.com/assets/colab-badge.svg\" alt=\"Open In Colab\"/></a>"
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "!pip install librosa\n",
+        "!wget -O pump.zip \"https://zenodo.org/records/4740355/files/dev_data_pump.zip?download=1$0\"\n",
+        "!unzip -q pump.zip -d data"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "fpe8fZ8mUCDM",
+        "outputId": "9fe66aae-7af9-40a3-fe42-f18e8f302a39"
+      },
+      "execution_count": 1,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Requirement already satisfied: librosa in /usr/local/lib/python3.13/dist-packages (0.11.0)\n",
+            "Requirement already satisfied: audioread>=2.1.9 in /usr/local/lib/python3.13/dist-packages (from librosa) (3.1.0)\n",
+            "Requirement already satisfied: numba>=0.51.0 in /usr/local/lib/python3.13/dist-packages (from librosa) (0.64.0)\n",
+            "Requirement already satisfied: numpy>=1.22.3 in /usr/local/lib/python3.13/dist-packages (from librosa) (2.4.6)\n",
+            "Requirement already satisfied: scipy>=1.6.0 in /usr/local/lib/python3.13/dist-packages (from librosa) (1.16.3)\n",
+            "Requirement already satisfied: scikit-learn>=1.1.0 in /usr/local/lib/python3.13/dist-packages (from librosa) (1.6.1)\n",
+            "Requirement already satisfied: joblib>=1.0 in /usr/local/lib/python3.13/dist-packages (from librosa) (1.6.0)\n",
+            "Requirement already satisfied: decorator>=4.3.0 in /usr/local/lib/python3.13/dist-packages (from librosa) (4.4.2)\n",
+            "Requirement already satisfied: soundfile>=0.12.1 in /usr/local/lib/python3.13/dist-packages (from librosa) (0.14.0)\n",
+            "Requirement already satisfied: pooch>=1.1 in /usr/local/lib/python3.13/dist-packages (from librosa) (1.9.0)\n",
+            "Requirement already satisfied: soxr>=0.3.2 in /usr/local/lib/python3.13/dist-packages (from librosa) (1.2.0)\n",
+            "Requirement already satisfied: typing_extensions>=4.1.1 in /usr/local/lib/python3.13/dist-packages (from librosa) (4.16.0)\n",
+            "Requirement already satisfied: lazy_loader>=0.1 in /usr/local/lib/python3.13/dist-packages (from librosa) (0.6)\n",
+            "Requirement already satisfied: msgpack>=1.0 in /usr/local/lib/python3.13/dist-packages (from librosa) (1.2.4)\n",
+            "Requirement already satisfied: standard-aifc in /usr/local/lib/python3.13/dist-packages (from librosa) (3.13.0)\n",
+            "Requirement already satisfied: standard-sunau in /usr/local/lib/python3.13/dist-packages (from librosa) (3.13.0)\n",
+            "Requirement already satisfied: cloudpickle>=3.0 in /usr/local/lib/python3.13/dist-packages (from joblib>=1.0->librosa) (3.1.3)\n",
+            "Requirement already satisfied: packaging in /usr/local/lib/python3.13/dist-packages (from lazy_loader>=0.1->librosa) (26.4)\n",
+            "Requirement already satisfied: llvmlite<0.47,>=0.46.0dev0 in /usr/local/lib/python3.13/dist-packages (from numba>=0.51.0->librosa) (0.46.0)\n",
+            "Requirement already satisfied: platformdirs>=2.5.0 in /usr/local/lib/python3.13/dist-packages (from pooch>=1.1->librosa) (4.14.9)\n",
+            "Requirement already satisfied: requests>=2.19.0 in /usr/local/lib/python3.13/dist-packages (from pooch>=1.1->librosa) (2.34.2)\n",
+            "Requirement already satisfied: charset_normalizer<4,>=2 in /usr/local/lib/python3.13/dist-packages (from requests>=2.19.0->pooch>=1.1->librosa) (3.4.9)\n",
+            "Requirement already satisfied: idna<4,>=2.5 in /usr/local/lib/python3.13/dist-packages (from requests>=2.19.0->pooch>=1.1->librosa) (3.20)\n",
+            "Requirement already satisfied: urllib3<3,>=1.26 in /usr/local/lib/python3.13/dist-packages (from requests>=2.19.0->pooch>=1.1->librosa) (2.8.0)\n",
+            "Requirement already satisfied: certifi>=2023.5.7 in /usr/local/lib/python3.13/dist-packages (from requests>=2.19.0->pooch>=1.1->librosa) (2026.11.20)\n",
+            "Requirement already satisfied: threadpoolctl>=3.1.0 in /usr/local/lib/python3.13/dist-packages (from scikit-learn>=1.1.0->librosa) (3.8.0)\n",
+            "Requirement already satisfied: cffi>=1.0 in /usr/local/lib/python3.13/dist-packages (from soundfile>=0.12.1->librosa) (2.1.1)\n",
+            "Requirement already satisfied: pycparser in /usr/local/lib/python3.13/dist-packages (from cffi>=1.0->soundfile>=0.12.1->librosa) (3.12)\n",
+            "Requirement already satisfied: standard-chunk in /usr/local/lib/python3.13/dist-packages (from standard-aifc->librosa) (3.13.0)\n",
+            "Requirement already satisfied: audioop-lts in /usr/local/lib/python3.13/dist-packages (from standard-aifc->librosa) (0.2.2)\n",
+            "--2026-12-12 21:36:02--  https://zenodo.org/records/4740355/files/dev_data_pump.zip?download=10\n",
+            "Resolving zenodo.org (zenodo.org)... 137.138.121.78, 188.185.47.192, 188.185.40.132, ...\n",
+            "Connecting to zenodo.org (zenodo.org)|137.138.121.78|:443... connected.\n",
+            "HTTP request sent, awaiting response... 200 OK\n",
+            "Length: 1077021452 (1.0G) [application/octet-stream]\n",
+            "Saving to: ‘pump.zip’\n",
+            "\n",
+            "pump.zip            100%[===================>]   1.00G  4.74MB/s    in 10m 3s  \n",
+            "\n",
+            "2026-12-12 21:46:06 (1.70 MB/s) - ‘pump.zip’ saved [1077021452/1077021452]\n",
+            "\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "!ls data/pump"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "HlI7Fg1SVPnS",
+        "outputId": "fd5c2c69-b0d8-4b2c-bbe5-a9b7cdbd33ac"
+      },
+      "execution_count": 2,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "source_test  target_test  train\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import glob\n",
+        "train = glob.glob(\"data/pump/train/**/*.wav\", recursive=True)\n",
+        "test = glob.glob(\"data/pump/source_test/**/*.wav\", recursive=True)\n",
+        "print(len(train), len(test))\n",
+        "print(sum(\"anomaly\" in f for f in test), \"anomalous test clips\")\n",
+        "print(train[:3])\n"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "gHSjVzwyVi7L",
+        "outputId": "d76843e8-c3e9-42b9-b178-18dff7d36b08"
+      },
+      "execution_count": 3,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "3009 600\n",
+            "300 anomalous test clips\n",
+            "['data/pump/train/section_02_source_train_normal_0410_serial_no_020.wav', 'data/pump/train/section_01_source_train_normal_0190_serial_no_010_water.wav', 'data/pump/train/section_01_source_train_normal_0079_serial_no_010_water.wav']\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import glob, os, numpy as np, librosa\n",
+        "from tqdm import tqdm\n",
+        "\n",
+        "def features(path):\n",
+        "    y, sr = librosa.load(path, sr=None)\n",
+        "    S = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=64)\n",
+        "    S_db = librosa.power_to_db(S, ref=1.0)\n",
+        "    return np.concatenate([S_db.mean(axis=1), S_db.std(axis=1)])\n",
+        "\n",
+        "def section(path):\n",
+        "    return os.path.basename(path).split(\"_\")[1]\n",
+        "\n",
+        "train_files = [f for f in glob.glob(\"data/pump/train/*.wav\") if \"source_train\" in f]\n",
+        "test_files = sorted(glob.glob(\"data/pump/source_test/*.wav\"))\n",
+        "\n",
+        "X_train = np.array([features(f) for f in tqdm(train_files)])\n",
+        "X_test = np.array([features(f) for f in tqdm(test_files)])\n",
+        "y_test = np.array([1 if \"anomaly\" in f else 0 for f in test_files])\n",
+        "sec_train = np.array([section(f) for f in train_files])\n",
+        "sec_test = np.array([section(f) for f in test_files])\n",
+        "print(X_train.shape, X_test.shape)\n"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "sIVFYFESWMsn",
+        "outputId": "a0e96e85-4d60-48e1-9aa6-d60aa32eb38a"
+      },
+      "execution_count": 4,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "100%|██████████| 3000/3000 [00:53<00:00, 56.15it/s] \n",
+            "100%|██████████| 600/600 [00:06<00:00, 89.28it/s] "
+          ]
+        },
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "(3000, 128) (600, 128)\n"
+          ]
+        },
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "from sklearn.ensemble import IsolationForest\n",
+        "from sklearn.svm import OneClassSVM\n",
+        "from sklearn.preprocessing import StandardScaler\n",
+        "from sklearn.metrics import roc_auc_score\n",
+        "\n",
+        "for sec in sorted(set(sec_test)):\n",
+        "    tr = X_train[sec_train == sec]\n",
+        "    te = X_test[sec_test == sec]\n",
+        "    yt = y_test[sec_test == sec]\n",
+        "\n",
+        "    scaler = StandardScaler().fit(tr)\n",
+        "    tr_s, te_s = scaler.transform(tr), scaler.transform(te)\n",
+        "\n",
+        "    iso = IsolationForest(n_estimators=200, random_state=0).fit(tr_s)\n",
+        "    svm = OneClassSVM(gamma=\"scale\", nu=0.1).fit(tr_s)\n",
+        "\n",
+        "    auc_iso = roc_auc_score(yt, -iso.score_samples(te_s))\n",
+        "    auc_svm = roc_auc_score(yt, -svm.score_samples(te_s))\n",
+        "    print(f\"Section {sec}: {len(tr)} train clips | IsoForest AUC {auc_iso:.3f} | OC-SVM AUC {auc_svm:.3f}\")\n"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "KBqkFKf8Wiuk",
+        "outputId": "a3a647b1-35db-497c-e6b2-22fc903351df"
+      },
+      "execution_count": 5,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Section 00: 1000 train clips | IsoForest AUC 0.643 | OC-SVM AUC 0.662\n",
+            "Section 01: 1000 train clips | IsoForest AUC 0.595 | OC-SVM AUC 0.645\n",
+            "Section 02: 1000 train clips | IsoForest AUC 0.523 | OC-SVM AUC 0.537\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "    print(f\"Section {sec}\")\n",
+        "    print(f\"  train clips: {len(tr)}\")\n",
+        "    print(f\"  IsoForest AUC: {auc_iso:.3f}\")\n",
+        "    print(f\"  OC-SVM AUC:    {auc_svm:.3f}\")\n"
+      ],
+      "metadata": {
+        "id": "MpjfGgluXcOt",
+        "outputId": "da5b9759-885f-4917-f34a-86903e9ffec0",
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        }
+      },
+      "execution_count": 6,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Section 02\n",
+            "  train clips: 1000\n",
+            "  IsoForest AUC: 0.523\n",
+            "  OC-SVM AUC:    0.537\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "import numpy as np, librosa, torch, torch.nn as nn\n",
+        "from tqdm import tqdm\n",
+        "from sklearn.metrics import roc_auc_score\n",
+        "\n",
+        "def logmel(path):\n",
+        "    y, sr = librosa.load(path, sr=None)\n",
+        "    S = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=64)\n",
+        "    return librosa.power_to_db(S, ref=1.0).T.astype(np.float32)\n",
+        "\n",
+        "M_train = [logmel(f) for f in tqdm(train_files)]\n",
+        "M_test = [logmel(f) for f in tqdm(test_files)]\n"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "RZ4LxRVBqeel",
+        "outputId": "d5afec2f-b783-400e-8851-fb23d2145c90"
+      },
+      "execution_count": 7,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stderr",
+          "text": [
+            "100%|██████████| 3000/3000 [00:32<00:00, 93.51it/s] \n",
+            "100%|██████████| 600/600 [00:05<00:00, 102.32it/s]\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "W = 5\n",
+        "def windows(M):\n",
+        "    n = M.shape[0] - W + 1\n",
+        "    return np.stack([M[i:i+W].reshape(-1) for i in range(n)])\n",
+        "\n",
+        "device = \"cuda\" if torch.cuda.is_available() else \"cpu\"\n",
+        "\n",
+        "def train_ae(X, epochs=15):\n",
+        "    d = X.shape[1]\n",
+        "    model = nn.Sequential(\n",
+        "        nn.Linear(d, 128), nn.ReLU(),\n",
+        "        nn.Linear(128, 32), nn.ReLU(),\n",
+        "        nn.Linear(32, 128), nn.ReLU(),\n",
+        "        nn.Linear(128, d)).to(device)\n",
+        "    opt = torch.optim.Adam(model.parameters(), lr=1e-3)\n",
+        "    Xt = torch.tensor(X).to(device)\n",
+        "    for ep in range(epochs):\n",
+        "        perm = torch.randperm(len(Xt))\n",
+        "        for i in range(0, len(Xt), 512):\n",
+        "            b = Xt[perm[i:i+512]]\n",
+        "            loss = ((model(b) - b) ** 2).mean()\n",
+        "            opt.zero_grad(); loss.backward(); opt.step()\n",
+        "    return model\n",
+        "\n",
+        "for sec in sorted(set(sec_test)):\n",
+        "    tr_idx = [i for i, s in enumerate(sec_train) if s == sec]\n",
+        "    Xtr = np.concatenate([windows(M_train[i])[::3] for i in tr_idx])\n",
+        "    mu, sd = Xtr.mean(0), Xtr.std(0) + 1e-6\n",
+        "    model = train_ae((Xtr - mu) / sd)\n",
+        "    model.eval()\n",
+        "\n",
+        "    scores, labels = [], []\n",
+        "    te_idx = [i for i, s in enumerate(sec_test) if s == sec]\n",
+        "    with torch.no_grad():\n",
+        "        for i in te_idx:\n",
+        "            Xw = torch.tensor((windows(M_test[i]) - mu) / sd).to(device)\n",
+        "            scores.append(((model(Xw) - Xw) ** 2).mean().item())\n",
+        "            labels.append(y_test[i])\n",
+        "    print(f\"Section {sec}\")\n",
+        "    print(f\"  Autoencoder AUC: {roc_auc_score(labels, scores):.3f}\")\n"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "hP0GJ_I5q_Rh",
+        "outputId": "77875fad-dbe2-4e58-cf8d-990e7406c936"
+      },
+      "execution_count": 8,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "Section 00\n",
+            "  Autoencoder AUC: 0.654\n",
+            "Section 01\n",
+            "  Autoencoder AUC: 0.804\n",
+            "Section 02\n",
+            "  Autoencoder AUC: 0.598\n"
+          ]
+        }
+      ]
+    },
+    {
+      "cell_type": "code",
+      "source": [
+        "seeds = [0, 1, 2, 3, 4]\n",
+        "secs = sorted(set(sec_test))\n",
+        "results = {s: [] for s in secs}\n",
+        "\n",
+        "for seed in seeds:\n",
+        "    torch.manual_seed(seed)\n",
+        "    np.random.seed(seed)\n",
+        "    for sec in secs:\n",
+        "        tr_idx = [i for i, s in enumerate(sec_train) if s == sec]\n",
+        "        Xtr = np.concatenate(\n",
+        "            [windows(M_train[i])[::3] for i in tr_idx])\n",
+        "        mu = Xtr.mean(0)\n",
+        "        sd = Xtr.std(0) + 1e-6\n",
+        "        model = train_ae((Xtr - mu) / sd)\n",
+        "        model.eval()\n",
+        "\n",
+        "        scores, labels = [], []\n",
+        "        te_idx = [i for i, s in enumerate(sec_test) if s == sec]\n",
+        "        with torch.no_grad():\n",
+        "            for i in te_idx:\n",
+        "                Xw = torch.tensor(\n",
+        "                    (windows(M_test[i]) - mu) / sd).to(device)\n",
+        "                err = ((model(Xw) - Xw) ** 2).mean().item()\n",
+        "                scores.append(err)\n",
+        "                labels.append(y_test[i])\n",
+        "        results[sec].append(roc_auc_score(labels, scores))\n",
+        "    print(\"finished seed\", seed)\n",
+        "\n",
+        "for sec in secs:\n",
+        "    a = results[sec]\n",
+        "    print(f\"Section {sec}\")\n",
+        "    print(f\"  mean: {np.mean(a):.3f}\")\n",
+        "    print(f\"  std:  {np.std(a):.3f}\")\n",
+        "    print(\"  runs:\", [round(v, 3) for v in a])\n"
+      ],
+      "metadata": {
+        "colab": {
+          "base_uri": "https://localhost:8080/"
+        },
+        "id": "t03WQLBjQojM",
+        "outputId": "8da6eadb-1329-40fb-bcca-37a94bcfcc9a"
+      },
+      "execution_count": 9,
+      "outputs": [
+        {
+          "output_type": "stream",
+          "name": "stdout",
+          "text": [
+            "finished seed 0\n",
+            "finished seed 1\n",
+            "finished seed 2\n",
+            "finished seed 3\n",
+            "finished seed 4\n",
+            "Section 00\n",
+            "  mean: 0.656\n",
+            "  std:  0.002\n",
+            "  runs: [np.float64(0.654), np.float64(0.658), np.float64(0.653), np.float64(0.658), np.float64(0.656)]\n",
+            "Section 01\n",
+            "  mean: 0.810\n",
+            "  std:  0.010\n",
+            "  runs: [np.float64(0.806), np.float64(0.819), np.float64(0.811), np.float64(0.793), np.float64(0.821)]\n",
+            "Section 02\n",
+            "  mean: 0.598\n",
+            "  std:  0.005\n",
+            "  runs: [np.float64(0.597), np.float64(0.592), np.float64(0.602), np.float64(0.604), np.float64(0.594)]\n"
+          ]
+        }
+      ]
+    }
+  ]
+}
